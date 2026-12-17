@@ -46,6 +46,150 @@ graph LR
 To make it easy for judges and users to see how powerful this platform is right out of the box, we have instructed the app to automatically generate a massive amount of rich, realistic test data the very first time you open it. 
 This is handled entirely by `src-tauri/src/initial_run.rs`, which populates the database with drivers, vehicles, trips, and expenses so you don't have to start with a blank slate!
 
+---
+
+## 📐 System Architecture & Design Diagrams
+
+> **Reference:** All diagrams below strictly follow [TransitOps_Software_Engineering_Notes (1)-1.pdf](TransitOps_Software_Engineering_Notes%20(1)-1.pdf) (Sections 4.4–4.5, Figures 6–8). See the complete [Software Engineering Notes Index](docs/TransitOps_Software_Engineering_Notes_Index.md) for chapter, figure, and table page mappings.
+
+### 🗂️ Entity-Relationship Diagram (ER Diagram)
+
+Rendered PNG: [transitops_er_diagram.png](docs/diagrams/transitops_er_diagram.png)
+
+```mermaid
+erDiagram
+    accounts {
+        INTEGER id PK
+        TEXT username UK
+        TEXT password_hash
+        TEXT role
+    }
+    cargos {
+        INTEGER id PK
+        INTEGER client_id FK
+        TEXT description
+        REAL weight_kg
+        TEXT status
+    }
+    drivers {
+        INTEGER id PK
+        TEXT name
+        TEXT license_no
+        DATE license_expiry
+        TEXT status
+    }
+    vehicles {
+        INTEGER id PK
+        TEXT plate_no UK
+        TEXT model
+        REAL capacity_kg
+        TEXT status
+    }
+    trips {
+        INTEGER id PK
+        INTEGER vehicle_id FK
+        INTEGER driver_id FK
+        INTEGER cargo_id FK
+        TEXT origin
+        TEXT destination
+        TEXT status
+        DATETIME created_at
+    }
+    expenses {
+        INTEGER id PK
+        INTEGER vehicle_id FK
+        TEXT category
+        REAL amount
+        TEXT description
+        DATE expense_date
+    }
+
+    accounts ||--o{ cargos : "places"
+    cargos ||--o| trips : "carried by"
+    drivers ||--o{ trips : "drives"
+    vehicles ||--o{ trips : "assigned to"
+    vehicles ||--o{ expenses : "incurs"
+```
+
+### 🔄 Data Flow Diagram — Level 0 (Context Diagram)
+
+Rendered PNG: [transitops_dfd_level0.png](docs/diagrams/transitops_dfd_level0.png)
+
+```mermaid
+flowchart LR
+    Admin["Admin"]
+    Client["Client"]
+    Safety["Safety Officer"]
+    VehOps["Vehicle Ops"]
+    Sys(("0<br/>TransitOps<br/>System"))
+
+    Admin -- "fuel logs, export request" --> Sys
+    Sys -- "charts, CSV" --> Admin
+
+    Client -- "cargo requests" --> Sys
+    Sys -- "cargo status" --> Client
+
+    Safety -- "login" --> Sys
+    Sys -- "expiry alerts" --> Safety
+
+    VehOps -- "trip, maintenance,<br/>vehicle data" --> Sys
+    Sys -- "availability,<br/>trip states" --> VehOps
+```
+
+### 🔀 Data Flow Diagram — Level 1
+
+Rendered PNG: [transitops_dfd_level1.png](docs/diagrams/transitops_dfd_level1.png)
+
+```mermaid
+flowchart LR
+    Client["Client"]
+    Safety["Safety Officer"]
+    VehOps["Vehicle Ops"]
+    Admin["Admin"]
+    AllRoles["All roles"]
+
+    P1(("1.0<br/>Auth"))
+    P2(("2.0<br/>Vehicles"))
+    P3(("3.0<br/>Trips"))
+    P4(("4.0<br/>Maintenance"))
+    P5(("5.0<br/>Expenses"))
+    P6(("6.0<br/>License Alerts"))
+    P7(("7.0<br/>Cargo"))
+
+    D1[("D1 accounts")]
+    D2[("D2 vehicles")]
+    D3[("D3 trips")]
+    D4[("D4 expenses")]
+    D5[("D5 drivers")]
+    D6[("D6 cargos")]
+
+    Client <--> P7
+    P7 <--> D6
+
+    D5 --> P6
+    P6 -- "alerts" --> Safety
+
+    VehOps <--> P3
+    P3 <--> D3
+    P3 <--> D2
+
+    VehOps <--> P2
+    P2 <--> D2
+
+    VehOps --> P4
+    P4 -- "In Shop" --> D2
+    P4 -- "cost" --> D4
+
+    Admin <--> P5
+    P5 <--> D4
+
+    AllRoles <--> P1
+    P1 <--> D1
+```
+
+---
+
+
 
 
 ## 🚀 Installation & Deployment

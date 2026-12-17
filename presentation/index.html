@@ -1,0 +1,1443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TransitOps</title>
+  <style>
+    /* Local fonts only — zero external CDN calls */
+    @font-face {
+      font-family: 'Plus Jakarta Sans';
+      src: url('./fonts/plus-jakarta-sans-latin-400-normal.woff2') format('woff2');
+      font-weight: 400; font-style: normal; font-display: swap;
+    }
+    @font-face {
+      font-family: 'Plus Jakarta Sans';
+      src: url('./fonts/plus-jakarta-sans-latin-500-normal.woff2') format('woff2');
+      font-weight: 500; font-style: normal; font-display: swap;
+    }
+    @font-face {
+      font-family: 'Plus Jakarta Sans';
+      src: url('./fonts/plus-jakarta-sans-latin-600-normal.woff2') format('woff2');
+      font-weight: 600; font-style: normal; font-display: swap;
+    }
+    @font-face {
+      font-family: 'Plus Jakarta Sans';
+      src: url('./fonts/plus-jakarta-sans-latin-700-normal.woff2') format('woff2');
+      font-weight: 700; font-style: normal; font-display: swap;
+    }
+    @font-face {
+      font-family: 'Plus Jakarta Sans';
+      src: url('./fonts/plus-jakarta-sans-latin-800-normal.woff2') format('woff2');
+      font-weight: 800; font-style: normal; font-display: swap;
+    }
+
+    :root {
+      --stage-bg: #E2E8F0;
+      --slide-bg: #FFFFFF;
+      --surface-subtle: #F8FAFC;
+      --line: #E2E8F0;
+      --ink: #0F172A;
+      --muted: #475569;
+      --subtle: #64748B;
+      --accent: #DC2626;
+      --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      --font-app: system-ui, -apple-system, 'Segoe UI', sans-serif;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    /* Fixed 16:9 Stage (viewport-base.css) */
+    html, body {
+      width: 100%; height: 100%; margin: 0; overflow: hidden;
+      background: var(--stage-bg);
+      font-family: var(--font-sans);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .deck-viewport {
+      position: fixed; inset: 0; overflow: hidden; background: var(--stage-bg);
+    }
+
+    .deck-stage {
+      position: absolute; left: 0; top: 0; width: 1920px; height: 1080px;
+      overflow: hidden; transform-origin: 0 0;
+      background: var(--slide-bg);
+      box-shadow: 0 24px 80px rgba(15, 23, 42, 0.14);
+      padding: 88px 108px 110px 108px;
+      display: grid;
+      grid-template-columns: 620px 1fr;
+      gap: 88px;
+      align-items: center;
+    }
+
+    /* Full-width overview / summary mode cleanly toggles right panel */
+    .deck-stage.full-stage {
+      grid-template-columns: 1fr;
+    }
+
+    /* Left Layer: Page Narrative + Custom Morphing Vector */
+    .page-plane {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 820px;
+    }
+
+    .page-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 20px;
+    }
+
+    .page-section-name {
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .page-step {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--subtle);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Custom Geometric Morphing Vector Box */
+    .vector-stage {
+      width: 300px;
+      height: 170px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      margin: 24px 0 8px 0;
+    }
+
+    .page-copy-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+      will-change: transform, opacity;
+    }
+
+    .page-title {
+      font-size: 64px;
+      font-weight: 800;
+      line-height: 1.04;
+      letter-spacing: -0.03em;
+      color: var(--ink);
+      outline: none;
+    }
+
+    .page-title.hero-title {
+      font-size: 96px;
+    }
+
+    .page-desc {
+      font-size: 25px;
+      line-height: 1.48;
+      color: var(--muted);
+      font-weight: 400;
+      max-width: 560px;
+    }
+
+    .page-points {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-top: 6px;
+    }
+
+    .page-points li {
+      font-size: 20px;
+      line-height: 1.45;
+      color: var(--ink);
+      padding-left: 20px;
+      position: relative;
+    }
+
+    .page-points li::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 11px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    .page-footer-slot {
+      padding-top: 24px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 72px;
+    }
+
+    .team-credit {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .action-btn {
+      border: none;
+      background: var(--ink);
+      color: #FFFFFF;
+      font-family: var(--font-sans);
+      font-size: 18px;
+      font-weight: 600;
+      padding: 15px 30px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background-color 0.2s ease, transform 0.2s ease;
+    }
+    .action-btn:hover { background: var(--accent); transform: translateY(-2px); }
+
+    .toggle-pills {
+      display: inline-flex;
+      background: #F1F5F9;
+      padding: 4px;
+      border-radius: 10px;
+      gap: 4px;
+    }
+    .toggle-pill {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      font-weight: 600;
+      padding: 9px 18px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .toggle-pill.active {
+      background: #FFFFFF;
+      color: var(--ink);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+    }
+
+    /* Right Layer: Persistent True-to-App Windows 11 Acrylic Device Frame */
+    .screen-plane {
+      position: relative;
+      height: 780px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .device-frame {
+      width: 100%;
+      height: 740px;
+      border-radius: 20px;
+      padding: 26px;
+      background:
+        radial-gradient(circle at 20% 85%, rgba(37, 99, 235, 0.34), transparent 55%),
+        radial-gradient(circle at 82% 18%, rgba(56, 189, 248, 0.2), transparent 48%),
+        linear-gradient(145deg, #090E1A 0%, #0F172A 60%, #070B14 100%);
+      box-shadow: 0 36px 90px rgba(15, 23, 42, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .win-app {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 12px;
+      background: rgba(26, 30, 38, 0.88);
+      backdrop-filter: blur(36px) saturate(160%);
+      -webkit-backdrop-filter: blur(36px) saturate(160%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 24px 64px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      font-family: var(--font-app);
+      color: #F8FAFC;
+    }
+
+    .win-titlebar {
+      height: 46px;
+      background: rgba(255, 255, 255, 0.075);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-left: 18px;
+      flex-shrink: 0;
+      user-select: none;
+    }
+
+    .win-titlebar-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .win-logout-btn {
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #FFFFFF;
+      padding: 4px 12px;
+      border-radius: 4px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .win-logout-btn.hidden { display: none; }
+
+    .win-title-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: rgba(248, 250, 252, 0.85);
+    }
+
+    .win-captions { display: flex; height: 100%; }
+    .win-cap-btn {
+      width: 46px; height: 100%;
+      display: flex; align-items: center; justify-content: center;
+      color: #C0BFBC;
+    }
+    .win-cap-btn.close:hover { background: #E81123; color: #FFFFFF; }
+
+    .app-toast {
+      position: absolute;
+      top: 58px;
+      right: 22px;
+      z-index: 40;
+      background: #FFFFFF;
+      color: #111827;
+      padding: 11px 18px;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.36);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-12px);
+    }
+    .app-toast-dot {
+      width: 20px; height: 20px; border-radius: 999px;
+      background: #22C55E; color: #FFFFFF;
+      display: grid; place-items: center; font-size: 12px; font-weight: 800;
+    }
+    .app-toast-dot.err { background: #EF4444; }
+
+    .win-viewport {
+      position: relative;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    .win-screen-inner {
+      position: absolute;
+      inset: 0;
+      padding: 28px 34px;
+      display: flex;
+      flex-direction: column;
+      will-change: transform, opacity;
+    }
+
+    /* Authentic App Controls */
+    .app-header-row {
+      display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px;
+    }
+    .app-h { font-size: 26px; font-weight: 700; color: #FFFFFF; }
+
+    .app-btn {
+      background: rgba(239, 68, 68, 0.11);
+      color: #EF4444;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      padding: 9px 18px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 15px;
+      font-weight: 500;
+      transition: background-color 0.15s ease, transform 0.15s ease;
+    }
+    .app-btn:hover:not(:disabled) { background: rgba(239, 68, 68, 0.24); transform: translateY(-1px); }
+    .app-btn:disabled { opacity: 0.45; cursor: default; }
+    .app-btn.active { background: rgba(239, 68, 68, 0.25); border-color: #EF4444; color: #FFFFFF; }
+    .app-btn.neutral { background: rgba(255, 255, 255, 0.06); color: #E2E8F0; border: 1px solid rgba(255, 255, 255, 0.18); }
+    .app-btn.neutral:hover { background: rgba(255, 255, 255, 0.12); }
+    .app-btn-good {
+      background: rgba(34, 197, 94, 0.13); color: #4ADE80;
+      border: 1px solid rgba(34, 197, 94, 0.36);
+      padding: 6px 14px; border-radius: 5px; font-size: 14px; font-weight: 600; cursor: pointer;
+    }
+
+    .app-table-wrap {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .app-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 15px; }
+    .app-table th {
+      padding: 13px 18px; font-size: 13px; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.04em; color: #CBD5E1; background: rgba(255, 255, 255, 0.055);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+    }
+    .app-table td { padding: 14px 18px; color: #F1F5F9; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
+    .app-table tr:last-child td { border-bottom: none; }
+
+    .badge { display: inline-block; padding: 4px 11px; border-radius: 5px; font-size: 13px; font-weight: 600; }
+    .b-good { background: rgba(52, 211, 153, 0.15); color: #34D399; }
+    .b-warn { background: rgba(251, 191, 36, 0.15); color: #FBBF24; }
+    .b-bad { background: rgba(239, 68, 68, 0.15); color: #F87171; }
+    .b-info { background: rgba(56, 189, 248, 0.15); color: #38BDF8; }
+
+    .app-modal-backdrop {
+      position: absolute; inset: 0; background: rgba(8, 12, 22, 0.72);
+      backdrop-filter: blur(8px); display: none; align-items: center; justify-content: center; z-index: 30;
+    }
+    .app-modal-backdrop.open { display: flex; }
+    .app-modal {
+      width: 420px; background: #171D2B; border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 12px; padding: 26px; display: flex; flex-direction: column; gap: 14px;
+    }
+    .app-input {
+      width: 100%; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.14);
+      border-bottom: 2px solid rgba(255, 255, 255, 0.25); color: #F8FAFC; padding: 10px 14px;
+      border-radius: 5px; font-size: 15px; font-family: var(--font-app);
+    }
+
+    /* Chrome outside fixed stage */
+    .top-progress { position: fixed; top: 0; left: 0; right: 0; height: 3px; background: rgba(15, 23, 42, 0.08); z-index: 1001; }
+    .top-progress-fill { height: 100%; width: 9%; background: var(--ink); }
+
+    .deck-controls {
+      position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 1000;
+      background: rgba(255, 255, 255, 0.94); backdrop-filter: blur(16px);
+      border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(15, 23, 42, 0.1);
+      border-radius: 999px; padding: 6px 12px; display: flex; align-items: center; gap: 4px;
+    }
+    .ctrl-btn {
+      border: none; background: transparent; color: var(--ink); width: 34px; height: 34px;
+      border-radius: 999px; display: grid; place-items: center; cursor: pointer; font-size: 14px; font-weight: 600;
+    }
+    .ctrl-btn:hover { background: #F1F5F9; }
+    .ctrl-counter { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; padding: 0 10px; min-width: 68px; text-align: center; user-select: none; }
+    .ctrl-divider { width: 1px; height: 18px; background: var(--line); margin: 0 4px; }
+
+    .edit-hotzone { position: fixed; top: 0; left: 0; width: 80px; height: 80px; z-index: 10000; cursor: pointer; }
+    .edit-toggle {
+      position: fixed; top: 16px; left: 16px; background: #FFFFFF; border: 1px solid var(--line);
+      border-radius: 999px; padding: 7px 14px; font-size: 12px; font-weight: 600; color: var(--ink);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08); cursor: pointer; opacity: 0; pointer-events: none; transition: opacity 0.25s ease; z-index: 10001;
+    }
+    .edit-toggle.show, .edit-toggle.active { opacity: 1; pointer-events: auto; }
+    .edit-toggle.active { background: var(--accent); color: #FFFFFF; border-color: var(--accent); }
+
+    .notes-drawer {
+      position: fixed; right: 24px; bottom: 78px; width: 420px; background: #FFFFFF;
+      border: 1px solid var(--line); border-radius: 14px; padding: 18px 22px;
+      box-shadow: 0 16px 44px rgba(15, 23, 42, 0.14); z-index: 1002; display: none;
+    }
+    .notes-drawer.open { display: block; }
+
+    .overview-modal {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.72); backdrop-filter: blur(8px);
+      z-index: 1005; display: none; padding: 48px; overflow-y: auto;
+    }
+    .overview-modal.open { display: block; }
+    .overview-grid { max-width: 1280px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+    .overview-card {
+      background: #FFFFFF; border: 2px solid transparent; border-radius: 12px; padding: 20px;
+      text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 8px;
+    }
+    .overview-card.current { border-color: var(--accent); }
+
+    @media print {
+      .deck-controls, .edit-hotzone, .edit-toggle, .notes-drawer, .overview-modal, .top-progress { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="top-progress" aria-hidden="true"><div class="top-progress-fill" id="progressFill"></div></div>
+
+  <div class="edit-hotzone" title="Edit Mode (E)"></div>
+  <button type="button" class="edit-toggle" id="editToggle">Edit Text</button>
+
+  <div class="deck-viewport">
+    <main class="deck-stage" id="deckStage">
+      <!-- PERSISTENT LEFT PLANE: Page Transitions & Custom Morphing Vector -->
+      <section class="page-plane" aria-live="polite">
+        <div class="page-top">
+          <span class="page-section-name" id="pageSection">TransitOps Overview</span>
+          <span class="page-step" id="pageStep">01 / 11</span>
+        </div>
+
+        <div>
+          <!-- Clean Custom Morphing Geometric Vector -->
+          <div class="vector-stage">
+            <svg id="morphSvg" width="260" height="150" viewBox="0 0 260 150" fill="none" aria-hidden="true">
+              <path id="morphPrimary" fill="#0F172A" opacity="0.08" d="" />
+              <path id="morphStroke" stroke="#0F172A" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none" d="" />
+              <path id="morphAccent" stroke="#DC2626" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none" d="" />
+            </svg>
+          </div>
+
+          <div class="page-copy-wrap" id="pageCopyWrap">
+            <h1 class="page-title" id="pageTitle" tabindex="-1">TransitOps</h1>
+            <p class="page-desc" id="pageDesc"></p>
+            <ul class="page-points" id="pagePoints"></ul>
+            <div id="pageExtraControl" style="margin-top: 8px;"></div>
+          </div>
+        </div>
+
+        <div class="page-footer-slot" id="pageFooter">
+          <div class="team-credit" id="teamCredit">Devanshu, Aditya &amp; Arjun</div>
+          <button type="button" class="action-btn" id="heroActionBtn" onclick="deck.next()">Start Walkthrough</button>
+        </div>
+      </section>
+
+      <!-- PERSISTENT RIGHT PLANE: Windows 11 Acrylic App Frame (Internal Screen Transitions) -->
+      <section class="screen-plane" id="screenPlane">
+        <div class="device-frame">
+          <div class="win-app">
+            <div class="win-titlebar">
+              <div class="win-titlebar-left">
+                <button type="button" class="win-logout-btn hidden" id="winLogoutBtn" onclick="deck.go(0)">Logout</button>
+                <span class="win-title-label" id="winTitleLabel">TransitOps</span>
+              </div>
+              <div class="win-captions">
+                <span class="win-cap-btn"><svg width="10" height="10" viewBox="0 0 10 10"><rect x="0" y="4.5" width="10" height="1" fill="currentColor"/></svg></span>
+                <span class="win-cap-btn"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M3 1h6v6H8v1h2V0H2v2h1V1zm-2 2h6v6H1V3zm1 1v4h4V4H2z" fill="currentColor"/></svg></span>
+                <span class="win-cap-btn close"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M10 .707L9.293 0 5 4.293.707 0 0 .707 4.293 5 0 9.293l.707.707L5 5.707 9.293 10l.707-.707L5.707 5z" fill="currentColor"/></svg></span>
+              </div>
+            </div>
+
+            <div class="app-toast" id="globalAppToast">
+              <span class="app-toast-dot" id="globalToastDot">&check;</span>
+              <span id="globalToastText">Saved</span>
+            </div>
+
+            <!-- Internal Window Navigation Viewport -->
+            <div class="win-viewport" id="winViewport">
+              <div class="win-screen-inner" id="winScreenInner"></div>
+            </div>
+
+            <!-- Shared App Modal -->
+            <div class="app-modal-backdrop" id="sharedModal">
+              <div class="app-modal" id="sharedModalCard"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <nav class="deck-controls" aria-label="Slide controls">
+    <button type="button" class="ctrl-btn" id="btnPrev" title="Previous">&larr;</button>
+    <span class="ctrl-counter" id="slideCounter">01 / 11</span>
+    <button type="button" class="ctrl-btn" id="btnNext" title="Next">&rarr;</button>
+    <span class="ctrl-divider"></span>
+    <button type="button" class="ctrl-btn" id="btnGrid" title="All Slides (G)">&#9638;</button>
+    <button type="button" class="ctrl-btn" id="btnNotes" title="Notes (N)">&#9998;</button>
+    <button type="button" class="ctrl-btn" id="btnFs" title="Fullscreen (F)">&#9974;</button>
+  </nav>
+
+  <aside class="notes-drawer" id="notesDrawer">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+      <span style="font-size:13px; font-weight:700; color:var(--ink);">Speaker Notes</span>
+      <button type="button" class="ctrl-btn" onclick="toggleNotes()">&times;</button>
+    </div>
+    <p id="notesBody" style="font-size:15px; line-height:1.5; color:var(--muted);"></p>
+  </aside>
+
+  <div class="overview-modal" id="overviewModal">
+    <div style="max-width:1280px; margin:0 auto 22px auto; display:flex; justify-content:space-between; align-items:center; color:#FFFFFF;">
+      <h3 style="font-size:28px; font-weight:700;">All Slides</h3>
+      <button type="button" class="action-btn" style="background:#FFFFFF; color:#0F172A; padding:10px 22px;" onclick="toggleOverview(false)">Close</button>
+    </div>
+    <div class="overview-grid" id="overviewGrid"></div>
+  </div>
+
+  <script src="./js/gsap.min.js"></script>
+  <script>
+    /* ==============================================================
+       MATCHED-POINT CUSTOM VECTORS (Morph Smoothly Across All 11 Slides)
+       Every shape uses 16-point closed coordinates so GSAP morphs cleanly
+       forward AND backward without broken SVG geometry!
+       ============================================================== */
+    const VEC_KEYS = [
+      // 0: Hero Emblem (Diamond Fleet Shield)
+      {
+        fill: [[130,15],[185,40],[210,75],[185,110],[130,135],[75,110],[50,75],[75,40]],
+        stroke: 'M130 22 L195 52 L195 98 L130 128 L65 98 L65 52 Z',
+        accent: 'M100 75 L122 96 L162 56'
+      },
+      // 1: 4 Role Workspaces (2x2 Grid Windows)
+      {
+        fill: [[55,25],[205,25],[205,125],[55,125],[55,25],[205,25],[205,125],[55,125]],
+        stroke: 'M55 25 H122 V68 H55 Z M138 25 H205 V68 H138 Z M55 82 H122 V125 H55 Z',
+        accent: 'M138 82 H205 V125 H138 Z'
+      },
+      // 2: Truck Fleet (Geometric Freight Truck)
+      {
+        fill: [[35,40],[165,40],[215,65],[215,105],[35,105],[35,40],[165,40],[35,105]],
+        stroke: 'M35 42 H160 V106 H35 Z M160 62 H205 L220 82 V106 H160',
+        accent: 'M68 118 A12 12 0 1 0 67.9 118 M190 118 A12 12 0 1 0 189.9 118'
+      },
+      // 3: Driver Directory (Driver Badge + Steering Wheel)
+      {
+        fill: [[75,20],[185,20],[185,130],[75,130],[75,20],[185,20],[185,130],[75,130]],
+        stroke: 'M130 75 m-48 0 a48 48 0 1 0 96 0 a48 48 0 1 0 -96 0 M84 75 H176 M130 75 V123',
+        accent: 'M130 58 m-12 0 a12 12 0 1 0 24 0 a12 12 0 1 0 -24 0'
+      },
+      // 4: Cargo Load Match (Stacked Freight Crates + Weight Scale)
+      {
+        fill: [[60,30],[200,30],[200,122],[60,122],[60,30],[200,30],[200,122],[60,122]],
+        stroke: 'M45 118 H215 M85 32 H175 V74 H85 Z M65 74 H195 V118 H65 Z',
+        accent: 'M130 32 V118 M98 53 H162'
+      },
+      // 5: License Expiry Guard (Calendar + Alert Clock Ring)
+      {
+        fill: [[65,24],[195,24],[195,126],[65,126],[65,24],[195,24],[195,126],[65,126]],
+        stroke: 'M65 36 H195 V126 H65 Z M95 22 V44 M165 22 V44 M65 58 H195',
+        accent: 'M130 76 V96 L144 106'
+      },
+      // 6: Live Availability & Trip Route (Origin -> Waypoint -> Destination)
+      {
+        fill: [[45,35],[215,35],[215,115],[45,115],[45,35],[215,35],[215,115],[45,115]],
+        stroke: 'M45 105 C85 105 90 45 135 45 C180 45 175 105 215 105',
+        accent: 'M45 105 m-8 0 a8 8 0 1 0 16 0 a8 8 0 1 0 -16 0 M215 105 m-8 0 a8 8 0 1 0 16 0 a8 8 0 1 0 -16 0'
+      },
+      // 7: Safety Lock (Padlock Blocking Broken Truck)
+      {
+        fill: [[80,55],[180,55],[180,128],[80,128],[80,55],[180,55],[180,128],[80,128]],
+        stroke: 'M78 62 H182 V128 H78 Z M100 62 V42 A30 30 0 0 1 160 42 V62',
+        accent: 'M116 95 L144 95 M130 81 L130 109'
+      },
+      // 8: Maintenance & Ledger Sync (Repair Wrench -> Sync Arrow)
+      {
+        fill: [[60,32],[200,32],[200,118],[60,118],[60,32],[200,32],[200,118],[60,118]],
+        stroke: 'M62 108 L122 48 A20 20 0 1 0 144 26 L130 40 L118 28 L132 14 A20 20 0 0 0 108 42 L48 102 Z',
+        accent: 'M148 92 H210 M194 76 L210 92 L194 108'
+      },
+      // 9: Spend Charts & Spreadsheet Export (Bars + Rising Curve)
+      {
+        fill: [[50,24],[210,24],[210,126],[50,126],[50,24],[210,24],[210,126],[50,126]],
+        stroke: 'M52 24 V124 H212 M78 124 V88 M118 124 V66 M158 124 V96 M198 124 V44',
+        accent: 'M68 96 L118 56 L158 84 L204 34'
+      },
+      // 10: Complete Unified Checkmark Circle
+      {
+        fill: [[80,25],[180,25],[210,75],[180,125],[80,125],[50,75],[80,25],[180,25]],
+        stroke: 'M130 75 m-52 0 a52 52 0 1 0 104 0 a52 52 0 1 0 -104 0',
+        accent: 'M104 76 L122 94 L160 54'
+      }
+    ];
+
+    /* ==============================================================
+       SLIDES DATA (Pure Simple Feature Showcase — Zero Technical Jargon)
+       ============================================================== */
+    const SLIDES = [
+      {
+        section: 'Overview',
+        title: 'TransitOps',
+        isHero: true,
+        desc: 'Manage every vehicle, driver, shipment, repair, and expense in one desktop app, ready anytime even without internet.',
+        points: [
+          'Dedicated views for every role on your team',
+          'Live vehicle availability, safety locks, and spending reports'
+        ],
+        winTitle: 'TransitOps',
+        loggedIn: false,
+        notes: 'Welcome! We are Devanshu, Aditya, and Arjun. TransitOps brings vehicles, drivers, cargo, safety checks, trips, maintenance, and spend tracking into one desktop workspace.'
+      },
+      {
+        section: 'Role Workspaces',
+        title: 'Four views, tailored by role',
+        desc: 'Each person signs into a workspace showing only the controls needed for their daily job.',
+        points: [
+          'Fleet Manager adds vehicles, drivers, and cargo loads',
+          'Safety Officer tracks ratings and 30-day license warnings',
+          'Vehicle Ops dispatches trips and logs repairs; Finance exports spend reports'
+        ],
+        winTitle: 'Workspace Switcher',
+        loggedIn: true,
+        notes: 'Four clean workspaces prevent staff from digging through unrelated screens.'
+      },
+      {
+        section: 'Vehicle Registry',
+        title: 'Track trucks and vans cleanly',
+        desc: 'Keep every registration number, vehicle model, load capacity, mileage, and current status in one place.',
+        points: [
+          'See available, active, and workshop units at a glance',
+          'Add new trucks directly using the modal on the right'
+        ],
+        winTitle: 'Fleet Manager Dashboard',
+        loggedIn: true,
+        notes: 'Fleet Managers register vehicles with load limits and track active availability.'
+      },
+      {
+        section: 'Driver Directory',
+        title: 'Driver profiles and ratings',
+        desc: 'Store license numbers, permit classes, contact details, and safety ratings together for your whole roster.',
+        points: [
+          'Color-coded safety ratings from 0 to 100',
+          'Live availability status prevents double-booking drivers'
+        ],
+        winTitle: 'Drivers Roster',
+        loggedIn: true,
+        notes: 'All onboarded drivers, permit categories, safety scores, and live availability appear in one directory.'
+      },
+      {
+        section: 'Cargo Matching',
+        title: 'Right-size every shipment',
+        desc: 'Log cargo weights once so heavy loads can never be matched to a light van by accident.',
+        points: [
+          'Click any shipment on the right to see eligible trucks',
+          'Overweight combinations are clearly blocked before dispatch'
+        ],
+        winTitle: 'Cargo Manifest & Smart Match',
+        loggedIn: true,
+        notes: 'Checking shipment weight against vehicle payload stops overloaded dispatches.'
+      },
+      {
+        section: 'License Guard',
+        title: 'Catch expiring licenses early',
+        desc: 'Drivers nearing expiry within 30 days are flagged in amber automatically so renewals never slip past.',
+        points: [
+          'Green for healthy renewals, amber under 30 days, red if expired',
+          'Test the 29-day vs 31-day boundary below'
+        ],
+        winTitle: 'Safety Officer Dashboard',
+        loggedIn: true,
+        notes: 'Toggle 29 days left vs 31 days left to see how early warnings trigger automatically.'
+      },
+      {
+        section: 'Live Dispatch',
+        title: 'Availability and trip tracking',
+        desc: 'Watch fleet capacity update live as trips are dispatched and marked completed.',
+        points: [
+          'See what percentage of your fleet is ready at any moment',
+          'Click Complete on Trip #5 to free the truck live'
+        ],
+        winTitle: 'Vehicle Operations Dashboard',
+        loggedIn: true,
+        notes: 'Completing a delivery immediately restores vehicle availability.'
+      },
+      {
+        section: 'Safety Locks',
+        title: 'Block broken trucks automatically',
+        desc: 'Vehicles in workshop care stay locked out of dispatch so damaged trucks never hit the road.',
+        points: [
+          'Expired driver licenses trigger clear warning alerts',
+          'Click Try Assigning Van-08 to verify the dispatch guard'
+        ],
+        winTitle: 'Vehicle Ops Safeguards',
+        loggedIn: true,
+        notes: 'System safeguards stop accidental booking of trucks currently under repair.'
+      },
+      {
+        section: 'Workshop Sync',
+        title: 'One-click repair and cost sync',
+        desc: 'Log a service bill once and TransitOps updates workshop status and fleet spending together.',
+        points: [
+          'Zero double entry between garage slips and finance totals',
+          'Click + Log Maintenance on the right to try it live'
+        ],
+        winTitle: 'Maintenance & Spend Sync',
+        loggedIn: true,
+        notes: 'Recording repairs moves the truck into the shop and posts the cost immediately.'
+      },
+      {
+        section: 'Analytics & Export',
+        title: 'Spend charts and CSV export',
+        desc: 'Compare maintenance, permits, fuel, and tolls visually, check per-truck ROI, and export spreadsheets in one click.',
+        points: [
+          'Instant breakdown across spending categories',
+          'Click Export CSV inside the window to generate the report'
+        ],
+        winTitle: 'Financial Analyst Dashboard',
+        loggedIn: true,
+        notes: 'Financial Analysts monitor spending over time, truck ROI, and export CSV files cleanly.'
+      },
+      {
+        section: 'Summary',
+        title: 'Complete fleet control',
+        isHero: true,
+        desc: 'Vehicles, drivers, cargo checks, license warnings, safe dispatch, and spending analytics in one desktop app.',
+        points: [
+          'Ready even without an internet connection',
+          'Built by Devanshu, Aditya & Arjun'
+        ],
+        winTitle: 'TransitOps Summary',
+        loggedIn: false,
+        notes: 'Thank you! On behalf of Devanshu, Aditya, and Arjun.'
+      }
+    ];
+
+    /* ==============================================================
+       CONTROLLER — SYNCHRONOUS & RACE-PROOF RAPID NAVIGATION
+       Never leaves duplicate slides visible even at 20 clicks/sec!
+       ============================================================== */
+    class ShowcaseController {
+      constructor() {
+        this.current = 0;
+        this.lastWheel = 0;
+        this.activeVec = VEC_KEYS[0].fill.map(pt => [...pt]);
+
+        this.stage = document.getElementById('deckStage');
+        this.counterEl = document.getElementById('slideCounter');
+        this.progressEl = document.getElementById('progressFill');
+        this.notesEl = document.getElementById('notesBody');
+
+        this.pageSection = document.getElementById('pageSection');
+        this.pageStep = document.getElementById('pageStep');
+        this.pageCopyWrap = document.getElementById('pageCopyWrap');
+        this.pageTitle = document.getElementById('pageTitle');
+        this.pageDesc = document.getElementById('pageDesc');
+        this.pagePoints = document.getElementById('pagePoints');
+        this.pageExtra = document.getElementById('pageExtraControl');
+        this.heroActionBtn = document.getElementById('heroActionBtn');
+
+        this.winLogoutBtn = document.getElementById('winLogoutBtn');
+        this.winTitleLabel = document.getElementById('winTitleLabel');
+        this.winScreenInner = document.getElementById('winScreenInner');
+
+        this.setupStageScale();
+        this.setupKeyboard();
+        this.setupWheel();
+        this.setupTouch();
+        this.buildOverview();
+        this.go(0, true);
+      }
+
+      setupStageScale() {
+        const scale = () => {
+          const f = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+          const x = (window.innerWidth - 1920 * f) / 2;
+          const y = (window.innerHeight - 1080 * f) / 2;
+          this.stage.style.transform = `translate(${x}px, ${y}px) scale(${f})`;
+        };
+        scale();
+        window.addEventListener('resize', scale);
+      }
+
+      go(index, immediate = false) {
+        const target = Math.max(0, Math.min(index, SLIDES.length - 1));
+        if (!immediate && target === this.current) return;
+        const dir = target >= this.current ? 1 : -1;
+        this.current = target;
+        this.render(target, dir, immediate);
+      }
+
+      next() { this.go(this.current + 1); }
+      prev() { this.go(this.current - 1); }
+
+      render(idx, dir, immediate) {
+        const slide = SLIDES[idx];
+        const num = String(idx + 1).padStart(2, '0');
+
+        // 1. Kill ALL running motion synchronously before setting next state (fixes reverse rapid bug!)
+        gsap.killTweensOf([this.pageCopyWrap, this.winScreenInner, '#morphStroke', '#morphAccent', this.progressEl]);
+        closeSharedModal();
+
+        // 2. Chrome & Progress
+        this.counterEl.textContent = `${num} / 11`;
+        this.pageStep.textContent = `${num} / 11`;
+        this.pageSection.textContent = slide.section;
+        this.notesEl.textContent = slide.notes;
+        gsap.to(this.progressEl, { width: `${((idx + 1) / SLIDES.length) * 100}%`, duration: immediate ? 0 : 0.4, ease: 'power3.out', overwrite: true });
+        this.updateOverviewActive();
+
+        // 3. Left Plane Content
+        this.pageTitle.textContent = slide.title;
+        this.pageTitle.className = slide.isHero ? 'page-title hero-title' : 'page-title';
+        this.pageDesc.textContent = slide.desc;
+        this.pagePoints.innerHTML = slide.points.map(p => `<li>${p}</li>`).join('');
+        this.renderExtraLeftControl(idx);
+
+        // Hero vs Slide footer action
+        this.heroActionBtn.style.display = (idx === 0 || idx === 10) ? 'inline-block' : 'none';
+        this.heroActionBtn.textContent = idx === 10 ? 'Replay' : 'Explore Features';
+        this.heroActionBtn.onclick = idx === 10 ? () => this.go(0) : () => this.next();
+
+        // Left Page Directional Motion
+        if (!immediate) {
+          gsap.fromTo(this.pageCopyWrap,
+            { y: dir * 24, opacity: 0 },
+            { y: 0, opacity: 1, duration: 0.48, ease: 'power3.out', overwrite: true }
+          );
+        } else {
+          gsap.set(this.pageCopyWrap, { y: 0, opacity: 1 });
+        }
+
+        // 4. Custom Vector Smooth Morph
+        this.morphVector(idx, immediate);
+
+        // 5. Right Plane: Persistent Windows 11 App Window + Internal Screen Transition
+        this.winLogoutBtn.classList.toggle('hidden', !slide.loggedIn);
+        this.winTitleLabel.textContent = slide.winTitle;
+        this.winScreenInner.innerHTML = this.renderScreenHtml(idx);
+        this.bindScreenActions(idx);
+
+        if (!immediate) {
+          gsap.fromTo(this.winScreenInner,
+            { x: dir * 48, opacity: 0 },
+            { x: 0, opacity: 1, duration: 0.45, ease: 'power3.out', overwrite: true }
+          );
+        } else {
+          gsap.set(this.winScreenInner, { x: 0, opacity: 1 });
+        }
+      }
+
+      morphVector(idx, immediate) {
+        const target = VEC_KEYS[idx];
+        const fillEl = document.getElementById('morphPrimary');
+        const strokeEl = document.getElementById('morphStroke');
+        const accentEl = document.getElementById('morphAccent');
+
+        const polyPath = (pts) => `M ${pts.map(p => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' L ')} Z`;
+
+        if (immediate) {
+          this.activeVec = target.fill.map(p => [...p]);
+          fillEl.setAttribute('d', polyPath(this.activeVec));
+        } else {
+          const fromPts = this.activeVec.map(p => [...p]);
+          const toPts = target.fill;
+          const interp = { t: 0 };
+          gsap.to(interp, {
+            t: 1,
+            duration: 0.55,
+            ease: 'power3.inOut',
+            overwrite: true,
+            onUpdate: () => {
+              this.activeVec = fromPts.map((fp, i) => [
+                fp[0] + (toPts[i][0] - fp[0]) * interp.t,
+                fp[1] + (toPts[i][1] - fp[1]) * interp.t
+              ]);
+              fillEl.setAttribute('d', polyPath(this.activeVec));
+            }
+          });
+        }
+
+        strokeEl.setAttribute('d', target.stroke);
+        accentEl.setAttribute('d', target.accent);
+
+        if (!immediate) {
+          [strokeEl, accentEl].forEach((p) => {
+            const len = p.getTotalLength ? p.getTotalLength() : 320;
+            gsap.fromTo(p, { strokeDasharray: len, strokeDashoffset: len }, { strokeDashoffset: 0, duration: 0.62, ease: 'power2.out', overwrite: true });
+          });
+        }
+      }
+
+      renderExtraLeftControl(idx) {
+        if (idx === 5) {
+          this.pageExtra.innerHTML = `
+            <div class="toggle-pills">
+              <button type="button" class="toggle-pill active" id="btnLeft29">29 Days Left</button>
+              <button type="button" class="toggle-pill" id="btnLeft31">31 Days Left</button>
+            </div>`;
+          document.getElementById('btnLeft29').onclick = () => setSafetyWindow(29);
+          document.getElementById('btnLeft31').onclick = () => setSafetyWindow(31);
+        } else {
+          this.pageExtra.innerHTML = '';
+        }
+      }
+
+      renderScreenHtml(idx) {
+        switch (idx) {
+          case 0:
+            return `
+              <div style="flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:20px;">
+                <div style="font-size:44px; font-weight:700; color:#FFFFFF;">TransitOps</div>
+                <div style="font-size:15px; color:#94A3B8;">Sign in to open your workspace</div>
+                <div style="width:300px; display:flex; flex-direction:column; gap:12px; margin-top:8px;">
+                  <button type="button" class="app-btn neutral" style="padding:13px;" onclick="deck.next()">Sign In</button>
+                  <button type="button" class="app-btn neutral" style="padding:13px; color:#CBD5E1;" onclick="deck.next()">Register</button>
+                </div>
+              </div>`;
+          case 1:
+            return `
+              <div class="app-header-row"><div class="app-h">Role Workspaces</div></div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; flex:1;">
+                <button type="button" class="app-btn neutral" style="text-align:left; padding:22px; display:flex; flex-direction:column; gap:8px;" onclick="selectRoleCard(this, 'Fleet Manager', 'Vehicles, drivers & cargo lists')">
+                  <span style="font-size:18px; font-weight:700; color:#FFFFFF;">Fleet Manager</span>
+                  <span style="font-size:14px; color:#94A3B8;">Register vehicles, drivers &amp; cargo</span>
+                </button>
+                <button type="button" class="app-btn neutral" style="text-align:left; padding:22px; display:flex; flex-direction:column; gap:8px;" onclick="selectRoleCard(this, 'Safety Officer', 'License alerts & safety scores')">
+                  <span style="font-size:18px; font-weight:700; color:#FFFFFF;">Safety Officer</span>
+                  <span style="font-size:14px; color:#94A3B8;">Monitor 30-day license expiries</span>
+                </button>
+                <button type="button" class="app-btn neutral" style="text-align:left; padding:22px; display:flex; flex-direction:column; gap:8px;" onclick="selectRoleCard(this, 'Vehicle Ops', 'Live availability, trips & repairs')">
+                  <span style="font-size:18px; font-weight:700; color:#FFFFFF;">Vehicle Ops</span>
+                  <span style="font-size:14px; color:#94A3B8;">Dispatch trips &amp; log maintenance</span>
+                </button>
+                <button type="button" class="app-btn neutral" style="text-align:left; padding:22px; display:flex; flex-direction:column; gap:8px;" onclick="selectRoleCard(this, 'Finance Analyst', 'Spend charts, ROI & CSV export')">
+                  <span style="font-size:18px; font-weight:700; color:#FFFFFF;">Finance Analyst</span>
+                  <span style="font-size:14px; color:#94A3B8;">Review spend charts &amp; ROI</span>
+                </button>
+              </div>
+              <div id="roleStatusStrip" style="margin-top:16px; padding:14px 18px; border-radius:8px; background:rgba(255,255,255,0.05); font-size:14px; color:#38BDF8;">
+                Click any workspace tile above to inspect included views.
+              </div>`;
+          case 2:
+            return `
+              <div class="app-header-row">
+                <div class="app-h">Active Fleet Pool</div>
+                <button type="button" class="app-btn" onclick="openAddVehicleModal()">+ Add Vehicle</button>
+              </div>
+              <div class="app-table-wrap">
+                <table class="app-table">
+                  <thead><tr><th>Unit</th><th>Model</th><th>Max Load</th><th>Mileage</th><th>Status</th></tr></thead>
+                  <tbody id="fleetBody">
+                    <tr><td>Van-05</td><td>Ford Transit</td><td>500 kg</td><td>15,000 km</td><td><span class="badge b-good">Available</span></td></tr>
+                    <tr><td>Truck-12</td><td>Volvo FH16</td><td>8,000 kg</td><td>45,000 km</td><td><span class="badge b-good">Available</span></td></tr>
+                    <tr><td>Truck-15</td><td>Mercedes Actros</td><td>10,000 kg</td><td>120,500 km</td><td><span class="badge b-info">On Trip</span></td></tr>
+                    <tr><td>Van-08</td><td>Mercedes Sprinter</td><td>650 kg</td><td>28,000 km</td><td><span class="badge b-bad">In Shop</span></td></tr>
+                  </tbody>
+                </table>
+              </div>`;
+          case 3:
+            return `
+              <div class="app-header-row">
+                <div class="app-h">Onboarded Drivers</div>
+                <span class="badge b-info">5 Profiles</span>
+              </div>
+              <div class="app-table-wrap">
+                <table class="app-table">
+                  <thead><tr><th>Driver</th><th>License Class</th><th>Safety Score</th><th>Status</th></tr></thead>
+                  <tbody>
+                    <tr><td>Priya Singh</td><td>Heavy Freight</td><td><span class="badge b-good"><span class="score-counter" data-val="98">0</span> / 100</span></td><td><span class="badge b-good">Available</span></td></tr>
+                    <tr><td>Amit Nair</td><td>Multi-Axle</td><td><span class="badge b-good"><span class="score-counter" data-val="94">0</span> / 100</span></td><td><span class="badge b-info">On Trip</span></td></tr>
+                    <tr><td>Vikram Patel</td><td>Heavy Freight</td><td><span class="badge b-warn"><span class="score-counter" data-val="78">0</span> / 100</span></td><td><span class="badge b-bad">Blocked</span></td></tr>
+                    <tr><td>Kavita Verma</td><td>Light Van</td><td><span class="badge b-good"><span class="score-counter" data-val="100">0</span> / 100</span></td><td><span class="badge b-good">Available</span></td></tr>
+                  </tbody>
+                </table>
+              </div>`;
+          case 4:
+            return `
+              <div class="app-header-row"><div class="app-h">Match Shipment to Truck</div></div>
+              <div style="display:flex; gap:10px; margin-bottom:18px;">
+                <button type="button" class="app-btn active" id="cBtn0" onclick="pickCargo(0)">Electronics (420 kg)</button>
+                <button type="button" class="app-btn neutral" id="cBtn1" onclick="pickCargo(1)">Medical Gear (1,800 kg)</button>
+                <button type="button" class="app-btn neutral" id="cBtn2" onclick="pickCargo(2)">Steel Beams (6,500 kg)</button>
+              </div>
+              <div class="app-table-wrap">
+                <table class="app-table">
+                  <thead><tr><th>Vehicle</th><th>Max Capacity</th><th>Eligibility</th></tr></thead>
+                  <tbody id="cargoMatchTbody"></tbody>
+                </table>
+              </div>`;
+          case 5:
+            return `
+              <div class="app-header-row">
+                <div class="app-h">License Compliance Check</div>
+                <span class="badge b-warn" id="safetyBannerBadge">1 Expiring Soon</span>
+              </div>
+              <div class="app-table-wrap">
+                <table class="app-table" id="safetyScreenTable"></table>
+              </div>`;
+          case 6:
+            return `
+              <div class="app-header-row">
+                <div class="app-h">Active Trips &amp; Availability</div>
+                <button type="button" class="app-btn neutral" onclick="resetTripsScreen()">Reset</button>
+              </div>
+              <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.12); border-radius:10px; padding:18px 22px; display:flex; align-items:center; gap:24px; margin-bottom:18px; width:390px;">
+                <svg width="88" height="88" viewBox="0 0 100 100">
+                  <circle cx="50" cy="50" r="40" fill="none" stroke="#1E293B" stroke-width="13"/>
+                  <circle id="dispRing" cx="50" cy="50" r="40" fill="none" stroke="#38BDF8" stroke-width="13" stroke-linecap="round" stroke-dasharray="251.3" stroke-dashoffset="251.3" transform="rotate(-90 50 50)"/>
+                  <text x="50" y="57" text-anchor="middle" fill="#FFFFFF" font-size="22" font-weight="700" id="dispPct">60%</text>
+                </svg>
+                <div style="font-size:15px; display:flex; flex-direction:column; gap:6px;">
+                  <div style="font-weight:700;">Fleet Ready</div>
+                  <div style="color:#CBD5E1;">Available: <span id="dispAvail">3</span> of 5</div>
+                  <div style="color:#94A3B8;">Unavailable: <span id="dispUnavail">2</span> of 5</div>
+                </div>
+              </div>
+              <div class="app-table-wrap">
+                <table class="app-table">
+                  <thead><tr><th>Trip</th><th>Route</th><th>Status</th><th>Action</th></tr></thead>
+                  <tbody>
+                    <tr><td>#5</td><td>Factory 1 to Warehouse A</td><td id="trip5Cell"><span class="badge b-warn">Dispatched</span></td><td id="trip5Act"><button type="button" class="app-btn-good" onclick="completeTrip5()">Complete</button></td></tr>
+                    <tr><td>#4</td><td>Depot North to Harbor</td><td><span class="badge b-good">Completed</span></td><td style="color:#64748B;">Done</td></tr>
+                  </tbody>
+                </table>
+              </div>`;
+          case 7:
+            return `
+              <div class="app-header-row">
+                <div class="app-h">Dispatch Safeguards</div>
+                <button type="button" class="app-btn" onclick="triggerBlockedAssign()">Try Assigning Van-08</button>
+              </div>
+              <div style="background:rgba(239,68,68,0.09); border:1px solid rgba(239,68,68,0.28); border-radius:10px; padding:18px; color:#FCA5A5; font-size:15px; line-height:1.55; margin-bottom:18px;">
+                <strong style="color:#F87171;">Active Guard Alerts</strong><br/>
+                Van-08 (Mercedes Sprinter) is locked in workshop repair.<br/>
+                Vikram Patel has an expired license.
+              </div>
+              <div class="app-table-wrap">
+                <table class="app-table">
+                  <thead><tr><th>Vehicle</th><th>Condition</th><th>Dispatch Status</th></tr></thead>
+                  <tbody>
+                    <tr><td>Truck-07</td><td><span class="badge b-good">Available</span></td><td style="color:#4ADE80; font-weight:600;">Ready</td></tr>
+                    <tr><td>Van-08</td><td><span class="badge b-bad">In Shop</span></td><td id="guardRowCell" style="color:#F87171; font-weight:600;">Locked Out</td></tr>
+                  </tbody>
+                </table>
+              </div>`;
+          case 8:
+            return `
+              <div class="app-header-row">
+                <div class="app-h">Maintenance &amp; Live Spend</div>
+                <div style="display:flex; gap:10px; align-items:center;">
+                  <span style="background:rgba(239,68,68,0.12); border:1px solid rgba(239,68,68,0.3); color:#EF4444; padding:8px 14px; border-radius:6px; font-size:15px; font-weight:600;">Total Spend: $<span id="mSpendNum">4125</span>.00</span>
+                  <button type="button" class="app-btn" id="mOpenBtn" onclick="openMaintModal()">+ Log Maintenance</button>
+                  <button type="button" class="app-btn neutral" onclick="resetMaintScreen()">Reset</button>
+                </div>
+              </div>
+              <div class="app-table-wrap">
+                <table class="app-table">
+                  <thead><tr><th>Unit</th><th>Model</th><th>Fleet Status</th><th>Latest Bill</th></tr></thead>
+                  <tbody>
+                    <tr><td>Truck-07</td><td>Tata Prima</td><td><span class="badge b-good">Available</span></td><td>-</td></tr>
+                    <tr><td>Truck-12</td><td>Volvo FH16</td><td id="mTruck12Status"><span class="badge b-good">Available</span></td><td id="mTruck12Bill">-</td></tr>
+                    <tr><td>Van-08</td><td>Sprinter</td><td><span class="badge b-bad">In Shop</span></td><td>$3,200.00</td></tr>
+                  </tbody>
+                </table>
+              </div>`;
+          case 9:
+            return `
+              <div class="app-header-row">
+                <div class="app-h">Financial Overview</div>
+                <div style="display:flex; gap:10px; align-items:center;">
+                  <button type="button" class="app-btn" onclick="triggerExportToast()">Export CSV</button>
+                  <span style="background:rgba(239,68,68,0.12); border:1px solid rgba(239,68,68,0.3); color:#EF4444; padding:8px 14px; border-radius:6px; font-size:15px; font-weight:600;">Total Operational Cost: $<span id="fSpendNum">4125</span>.00</span>
+                </div>
+              </div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:18px; flex:1;">
+                <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.12); border-radius:12px; padding:18px;">
+                  <div style="font-size:16px; font-weight:700; margin-bottom:10px;">Expenses Over Time</div>
+                  <svg viewBox="0 0 420 220" style="width:100%; height:220px;">
+                    <line x1="40" y1="28" x2="40" y2="190" stroke="#475569" stroke-width="1"/>
+                    <line x1="40" y1="190" x2="395" y2="190" stroke="#475569" stroke-width="1"/>
+                    <path id="finSpline" d="M40,180 C100,174 135,162 160,118 C185,74 198,32 215,32 C232,32 255,126 295,164 C330,180 365,186 395,188" fill="none" stroke="#EF4444" stroke-width="3.4"/>
+                    <circle class="fdot" cx="40" cy="180" r="4" fill="#FFFFFF" stroke="#EF4444" stroke-width="2.5"/>
+                    <circle class="fdot" cx="135" cy="162" r="4" fill="#FFFFFF" stroke="#EF4444" stroke-width="2.5"/>
+                    <circle class="fdot" cx="215" cy="32" r="5" fill="#FFFFFF" stroke="#EF4444" stroke-width="2.5"/>
+                    <circle class="fdot" cx="295" cy="164" r="4" fill="#FFFFFF" stroke="#EF4444" stroke-width="2.5"/>
+                    <circle class="fdot" cx="395" cy="188" r="4" fill="#FFFFFF" stroke="#EF4444" stroke-width="2.5"/>
+                  </svg>
+                </div>
+                <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.12); border-radius:12px; padding:18px;">
+                  <div style="font-size:16px; font-weight:700; margin-bottom:10px;">Expenses Breakdown</div>
+                  <svg viewBox="0 0 420 220" style="width:100%; height:220px;">
+                    <line x1="40" y1="28" x2="40" y2="190" stroke="#475569" stroke-width="1"/>
+                    <line x1="40" y1="190" x2="395" y2="190" stroke="#475569" stroke-width="1"/>
+                    <rect class="fbar" x="65" y="34" width="64" height="156" rx="4" fill="#F87171" style="transform-origin: center 190px;"/>
+                    <rect class="fbar" x="155" y="160" width="64" height="30" rx="4" fill="#F87171" style="transform-origin: center 190px;"/>
+                    <rect class="fbar" x="245" y="168" width="64" height="22" rx="4" fill="#F87171" style="transform-origin: center 190px;"/>
+                    <rect class="fbar" x="335" y="185" width="54" height="5" rx="2" fill="#F87171" style="transform-origin: center 190px;"/>
+                    <text x="64" y="212" fill="#CBD5E1" font-size="12">Maintenance</text>
+                    <text x="169" y="212" fill="#CBD5E1" font-size="12">Permit</text>
+                    <text x="266" y="212" fill="#CBD5E1" font-size="12">Fuel</text>
+                    <text x="352" y="212" fill="#CBD5E1" font-size="12">Toll</text>
+                  </svg>
+                </div>
+              </div>`;
+          case 10:
+            return `
+              <div style="flex:1; display:flex; flex-direction:column; justify-content:center; gap:20px; padding:0 16px;">
+                <div style="font-size:34px; font-weight:700; color:#FFFFFF;">Everything synced in one desktop window.</div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px;">
+                  <div style="background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.12); border-radius:10px; padding:18px;">
+                    <div style="font-weight:700; color:#4ADE80; margin-bottom:4px;">Fleet &amp; Cargo</div>
+                    <div style="font-size:14px; color:#CBD5E1;">Vehicles, drivers, and load matching together</div>
+                  </div>
+                  <div style="background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.12); border-radius:10px; padding:18px;">
+                    <div style="font-weight:700; color:#FBBF24; margin-bottom:4px;">Compliance Alerts</div>
+                    <div style="font-size:14px; color:#CBD5E1;">30-day license warnings prevent expired runs</div>
+                  </div>
+                  <div style="background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.12); border-radius:10px; padding:18px;">
+                    <div style="font-weight:700; color:#38BDF8; margin-bottom:4px;">Dispatch Locks</div>
+                    <div style="font-size:14px; color:#CBD5E1;">Broken vehicles stay locked out of active trips</div>
+                  </div>
+                  <div style="background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.12); border-radius:10px; padding:18px;">
+                    <div style="font-weight:700; color:#F87171; margin-bottom:4px;">Spending &amp; ROI</div>
+                    <div style="font-size:14px; color:#CBD5E1;">Live charts, ROI tracking, and 1-click CSV export</div>
+                  </div>
+                </div>
+              </div>`;
+        }
+      }
+
+      bindScreenActions(idx) {
+        if (idx === 3) {
+          this.winScreenInner.querySelectorAll('.score-counter').forEach((el) => {
+            const target = Number(el.dataset.val);
+            const o = { v: 0 };
+            gsap.to(o, { v: target, duration: 0.75, ease: 'power2.out', onUpdate: () => { el.textContent = Math.round(o.v); } });
+          });
+        }
+        if (idx === 4) pickCargo(0);
+        if (idx === 5) setSafetyWindow(29);
+        if (idx === 6) animateAvailability(60);
+        if (idx === 9) animateFinance();
+      }
+
+      setupKeyboard() {
+        document.addEventListener('keydown', (e) => {
+          if (e.target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
+          if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); this.next(); }
+          else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); this.prev(); }
+          else if (e.key === 'Home' || e.key === 'r' || e.key === 'R') { e.preventDefault(); this.go(0); }
+          else if (e.key === 'End') { e.preventDefault(); this.go(SLIDES.length - 1); }
+          else if (e.key === 'g' || e.key === 'G') toggleOverview();
+          else if (e.key === 'n' || e.key === 'N') toggleNotes();
+          else if (e.key === 'f' || e.key === 'F') toggleFullscreen();
+          else if (e.key === 'Escape') toggleOverview(false);
+        });
+      }
+
+      setupTouch() {
+        let sx = 0;
+        window.addEventListener('touchstart', (e) => { sx = e.changedTouches[0].screenX; }, { passive: true });
+        window.addEventListener('touchend', (e) => {
+          const d = e.changedTouches[0].screenX - sx;
+          if (Math.abs(d) > 50) d < 0 ? this.next() : this.prev();
+        }, { passive: true });
+      }
+
+      setupWheel() {
+        window.addEventListener('wheel', (e) => {
+          if (document.getElementById('overviewModal').classList.contains('open')) return;
+          const now = Date.now();
+          if (now - this.lastWheel < 380) return;
+          if (Math.abs(e.deltaY) > 28) { this.lastWheel = now; e.deltaY > 0 ? this.next() : this.prev(); }
+        }, { passive: true });
+      }
+
+      buildOverview() {
+        const grid = document.getElementById('overviewGrid');
+        grid.innerHTML = '';
+        SLIDES.forEach((s, i) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'overview-card';
+          btn.innerHTML = `<span style="font-size:12px; font-weight:700; color:var(--accent);">${String(i + 1).padStart(2, '0')}</span><div style="font-size:19px; font-weight:700; color:var(--ink);">${s.title}</div>`;
+          btn.onclick = () => { this.go(i); toggleOverview(false); };
+          grid.appendChild(btn);
+        });
+      }
+
+      updateOverviewActive() {
+        document.querySelectorAll('.overview-card').forEach((c, i) => c.classList.toggle('current', i === this.current));
+      }
+    }
+
+    const deck = new ShowcaseController();
+
+    document.getElementById('btnPrev').onclick = () => deck.prev();
+    document.getElementById('btnNext').onclick = () => deck.next();
+    document.getElementById('btnGrid').onclick = () => toggleOverview();
+    document.getElementById('btnNotes').onclick = () => toggleNotes();
+    document.getElementById('btnFs').onclick = () => toggleFullscreen();
+
+    function toggleNotes(f) { document.getElementById('notesDrawer').classList.toggle('open', f !== undefined ? f : !document.getElementById('notesDrawer').classList.contains('open')); }
+    function toggleOverview(f) { document.getElementById('overviewModal').classList.toggle('open', f !== undefined ? f : !document.getElementById('overviewModal').classList.contains('open')); }
+    function toggleFullscreen() { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.(); else document.exitFullscreen?.(); }
+
+    /* Inline Editing */
+    const editor = {
+      isActive: false,
+      toggle() {
+        this.isActive = !this.isActive;
+        const btn = document.getElementById('editToggle');
+        btn.classList.toggle('active', this.isActive);
+        btn.classList.toggle('show', this.isActive);
+        btn.textContent = this.isActive ? 'Done Editing' : 'Edit Text';
+        [document.getElementById('pageTitle'), document.getElementById('pageDesc')].forEach((el) => {
+          el.contentEditable = this.isActive ? 'true' : 'false';
+          el.style.outline = this.isActive ? '1px dashed rgba(220,38,38,0.45)' : '';
+        });
+      }
+    };
+    const hotzone = document.querySelector('.edit-hotzone');
+    const editToggle = document.getElementById('editToggle');
+    let hT = null;
+    editToggle.addEventListener('click', () => editor.toggle());
+    hotzone.addEventListener('mouseenter', () => { clearTimeout(hT); editToggle.classList.add('show'); });
+    hotzone.addEventListener('mouseleave', () => { hT = setTimeout(() => { if (!editor.isActive) editToggle.classList.remove('show'); }, 400); });
+    editToggle.addEventListener('mouseenter', () => clearTimeout(hT));
+    editToggle.addEventListener('mouseleave', () => { hT = setTimeout(() => { if (!editor.isActive) editToggle.classList.remove('show'); }, 400); });
+    document.addEventListener('keydown', (e) => { if ((e.key === 'e' || e.key === 'E') && !e.target.isContentEditable) editor.toggle(); });
+
+    /* Interactive App Helpers inside the Window */
+    function showAppToast(msg, isError = false) {
+      const el = document.getElementById('globalAppToast');
+      const dot = document.getElementById('globalToastDot');
+      const txt = document.getElementById('globalToastText');
+      dot.className = isError ? 'app-toast-dot err' : 'app-toast-dot';
+      dot.textContent = isError ? '!' : '✓';
+      txt.textContent = msg;
+      gsap.killTweensOf(el);
+      gsap.fromTo(el, { opacity: 0, y: -14 }, { opacity: 1, y: 0, duration: 0.3, ease: 'power3.out' });
+      gsap.to(el, { opacity: 0, y: -10, duration: 0.25, delay: 2.5 });
+    }
+
+    function openSharedModal(html) {
+      const bd = document.getElementById('sharedModal');
+      const card = document.getElementById('sharedModalCard');
+      card.innerHTML = html;
+      bd.classList.add('open');
+      gsap.fromTo(card, { scale: 0.92, opacity: 0, y: 12 }, { scale: 1, opacity: 1, y: 0, duration: 0.28, ease: 'power3.out' });
+    }
+    function closeSharedModal() { document.getElementById('sharedModal').classList.remove('open'); }
+
+    function selectRoleCard(btn, name, detail) {
+      btn.parentElement.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('roleStatusStrip').textContent = `${name}: ${detail}`;
+    }
+
+    function openAddVehicleModal() {
+      openSharedModal(`
+        <div style="font-size:20px; font-weight:700;">Add Vehicle</div>
+        <input class="app-input" value="Truck-24" readonly aria-label="Unit"/>
+        <input class="app-input" value="BharatBenz 3523R (12,000 kg)" readonly aria-label="Model"/>
+        <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:6px;">
+          <button type="button" class="app-btn neutral" onclick="closeSharedModal()">Cancel</button>
+          <button type="button" class="app-btn" onclick="commitNewVehicle()">Save Vehicle</button>
+        </div>`);
+    }
+    function commitNewVehicle() {
+      closeSharedModal();
+      const body = document.getElementById('fleetBody');
+      if (body && !document.getElementById('addedTruckRow')) {
+        const tr = document.createElement('tr');
+        tr.id = 'addedTruckRow';
+        tr.innerHTML = '<td>Truck-24</td><td>BharatBenz 3523R</td><td>12,000 kg</td><td>0 km</td><td><span class="badge b-good">Available</span></td>';
+        body.prepend(tr);
+        gsap.fromTo(tr, { opacity: 0, x: -16 }, { opacity: 1, x: 0, duration: 0.4, ease: 'power3.out' });
+      }
+      showAppToast('Vehicle added to fleet!');
+    }
+
+    const CARGO_LIST = [420, 1800, 6500];
+    const MATCH_TRUCKS = [
+      { u: 'Van-05', c: 500 },
+      { u: 'Truck-01', c: 4500 },
+      { u: 'Truck-12', c: 8000 }
+    ];
+    function pickCargo(idx) {
+      [0, 1, 2].forEach(i => { const b = document.getElementById(`cBtn${i}`); if (b) b.className = i === idx ? 'app-btn active' : 'app-btn neutral'; });
+      const w = CARGO_LIST[idx];
+      const tbody = document.getElementById('cargoMatchTbody');
+      if (!tbody) return;
+      tbody.innerHTML = MATCH_TRUCKS.map(v => {
+        const ok = v.c >= w;
+        return `<tr><td>${v.u}</td><td>${v.c.toLocaleString()} kg</td><td>${ok ? '<span class="badge b-good">Fits Load</span>' : '<span class="badge b-bad">Overweight</span>'}</td></tr>`;
+      }).join('');
+    }
+
+    function setSafetyWindow(days) {
+      const b29 = document.getElementById('btnLeft29');
+      const b31 = document.getElementById('btnLeft31');
+      if (b29 && b31) { b29.classList.toggle('active', days === 29); b31.classList.toggle('active', days === 31); }
+      const warn = days < 30;
+      const badge = document.getElementById('safetyBannerBadge');
+      if (badge) { badge.textContent = warn ? '1 Expiring Soon' : 'Upcoming Healthy'; badge.className = warn ? 'badge b-warn' : 'badge b-good'; }
+      const tbl = document.getElementById('safetyScreenTable');
+      if (tbl) {
+        tbl.innerHTML = `
+          <thead><tr><th>Driver</th><th>License</th><th>Alert Status</th><th>Score</th></tr></thead>
+          <tbody>
+            <tr><td>Priya Singh</td><td>DL-2018-54321</td><td><span class="badge ${warn ? 'b-warn' : 'b-good'}">${warn ? `Expiring Soon (${days}d)` : `Valid (${days}d)`}</span></td><td><span class="badge b-good">98 / 100</span></td></tr>
+            <tr><td>Vikram Patel</td><td>DL-2021-11223</td><td><span class="badge b-bad">Expired (-42d)</span></td><td><span class="badge b-warn">78 / 100</span></td></tr>
+            <tr><td>Amit Nair</td><td>DL-2020-88412</td><td><span class="badge b-good">Valid (410d)</span></td><td><span class="badge b-good">94 / 100</span></td></tr>
+          </tbody>`;
+      }
+    }
+
+    function animateAvailability(pct) {
+      const ring = document.getElementById('dispRing');
+      const num = document.getElementById('dispPct');
+      if (!ring || !num) return;
+      const offset = 251.3 - (251.3 * pct) / 100;
+      gsap.to(ring, { strokeDashoffset: offset, duration: 0.75, ease: 'power3.out', overwrite: true });
+      const o = { v: parseInt(num.textContent, 10) || 0 };
+      gsap.to(o, { v: pct, duration: 0.7, ease: 'power2.out', onUpdate: () => { num.textContent = `${Math.round(o.v)}%`; } });
+    }
+    function completeTrip5() {
+      document.getElementById('trip5Cell').innerHTML = '<span class="badge b-good">Completed</span>';
+      document.getElementById('trip5Act').innerHTML = '<span style="color:#4ADE80; font-weight:600;">Completed</span>';
+      document.getElementById('dispAvail').textContent = '4';
+      document.getElementById('dispUnavail').textContent = '1';
+      animateAvailability(80);
+      showAppToast('Trip #5 completed! Vehicle released.');
+    }
+    function resetTripsScreen() {
+      document.getElementById('trip5Cell').innerHTML = '<span class="badge b-warn">Dispatched</span>';
+      document.getElementById('trip5Act').innerHTML = '<button type="button" class="app-btn-good" onclick="completeTrip5()">Complete</button>';
+      document.getElementById('dispAvail').textContent = '3';
+      document.getElementById('dispUnavail').textContent = '2';
+      animateAvailability(60);
+    }
+
+    function triggerBlockedAssign() {
+      const c = document.getElementById('guardRowCell');
+      if (c) gsap.fromTo(c, { x: -6 }, { x: 0, duration: 0.35, ease: 'power2.out' });
+      showAppToast('Van-08 is currently In Shop and locked out.', true);
+    }
+
+    function openMaintModal() {
+      openSharedModal(`
+        <div style="font-size:20px; font-weight:700;">Log Repair (Truck-12)</div>
+        <input class="app-input" value="Brake & Hydraulic Service" readonly aria-label="Service"/>
+        <input class="app-input" value="$450.00" readonly aria-label="Cost"/>
+        <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:6px;">
+          <button type="button" class="app-btn neutral" onclick="closeSharedModal()">Cancel</button>
+          <button type="button" class="app-btn" onclick="commitMaintRepair()">Save Repair</button>
+        </div>`);
+    }
+    function commitMaintRepair() {
+      closeSharedModal();
+      document.getElementById('mTruck12Status').innerHTML = '<span class="badge b-bad">In Shop</span>';
+      document.getElementById('mTruck12Bill').textContent = '$450.00';
+      document.getElementById('mOpenBtn').disabled = true;
+      const o = { v: 4125 };
+      gsap.to(o, { v: 4575, duration: 0.7, ease: 'power2.out', onUpdate: () => { document.getElementById('mSpendNum').textContent = Math.round(o.v); } });
+      showAppToast('Maintenance logged and spending updated!');
+    }
+    function resetMaintScreen() {
+      document.getElementById('mTruck12Status').innerHTML = '<span class="badge b-good">Available</span>';
+      document.getElementById('mTruck12Bill').textContent = '-';
+      document.getElementById('mSpendNum').textContent = '4125';
+      document.getElementById('mOpenBtn').disabled = false;
+    }
+
+    function animateFinance() {
+      const path = document.getElementById('finSpline');
+      if (!path) return;
+      const len = path.getTotalLength();
+      gsap.set(path, { strokeDasharray: len, strokeDashoffset: len });
+      gsap.to(path, { strokeDashoffset: 0, duration: 0.9, ease: 'power2.inOut', overwrite: true });
+      gsap.fromTo('.fdot', { scale: 0, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.3, stagger: 0.1, delay: 0.2 });
+      gsap.fromTo('.fbar', { scaleY: 0 }, { scaleY: 1, duration: 0.65, stagger: 0.1, delay: 0.15, ease: 'power3.out' });
+      const o = { v: 0 };
+      gsap.to(o, { v: 4125, duration: 0.85, ease: 'power2.out', onUpdate: () => { const n = document.getElementById('fSpendNum'); if (n) n.textContent = Math.round(o.v); } });
+    }
+    function triggerExportToast() { showAppToast('Saved transitops_expenses.csv to Downloads'); }
+  </script>
+</body>
+</html>
